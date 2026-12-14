@@ -80,3 +80,11 @@ canonical alias policy, including when invoked with a short alias.
 and Vaultline binding. Human and primary callers can edit the lock, and
 anyone with direct config write access can edit `harness_locked`. Use an
 explicit `[aliases.NAME]` table for command-line lock edits.
+
+A configured pin protects the persistent identity across aliases in the active
+configuration, including aliases with separate Vaultline keys that contain the
+same identity. Policy edits still affect one canonical alias. Unlocking it
+leaves other pins effective. lactl serializes managed transitions and binding
+edits by identity and stops when a pinned key's value cannot be verified.
+External Vaultline writers, older launchers, and independent configurations
+are outside this coordination.

@@ -26,6 +26,15 @@ func (a *app) setHarnessPinned(p policy, pinned bool) error {
 		return err
 	}
 	defer unlock()
+	id, err := bindingIfPresent(p.key)
+	if err != nil {
+		return err
+	}
+	release, err := identityWriterLock(id)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	fd, err := syscall.Open(path+".new.lock", syscall.O_CREAT|syscall.O_RDWR|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0600)
 	if err != nil {
@@ -54,12 +63,23 @@ func (a *app) setHarnessPinned(p policy, pinned bool) error {
 	if fresh.key != p.key || fresh.name != p.name {
 		return invalid("alias changed while acquiring the harness lock; retry.")
 	}
+	currentID, err := bindingIfPresent(p.key)
+	if err != nil {
+		return err
+	}
+	if currentID != id {
+		return invalid("binding changed during the harness policy edit; retry.")
+	}
+	cfg["aliases"].(table)[p.name].(table)["harness_locked"] = pinned
+	effective, err := a.pinnedAlias(cfg, p.key, id)
+	if err != nil {
+		return err
+	}
 	if fresh.harnessPinned != pinned {
 		updated, err := editHarnessPinned(old, p.name, pinned)
 		if err != nil {
 			return err
 		}
-		cfg["aliases"].(table)[p.name].(table)["harness_locked"] = pinned
 		var candidate table
 		if toml.Unmarshal(updated, &candidate) != nil || !reflect.DeepEqual(cfg, candidate) {
 			return invalid("harness policy edit would change other session config.")
@@ -75,7 +95,7 @@ func (a *app) setHarnessPinned(p policy, pinned bool) error {
 			return err
 		}
 	}
-	fmt.Printf("Alias: %s\nLocked: %t\n", p.name, pinned)
+	fmt.Printf("Alias: %s\nLocked: %t\n", p.name, effective != "")
 	return nil
 }
 

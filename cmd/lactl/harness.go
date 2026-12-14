@@ -99,7 +99,15 @@ func (a *app) harnessCommand(args []string) error {
 		return err
 	}
 	if command == "show" {
-		fmt.Printf("Locked: %t\n", p.harnessPinned)
+		cfg, err := a.load()
+		if err != nil {
+			return err
+		}
+		pin, err := a.pinnedAlias(cfg, p.key, id)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("Locked: %t\n", pin != "")
 		if state == nil {
 			fmt.Println("Harness: codex\nManaged: false")
 		} else {
@@ -116,6 +124,11 @@ func (a *app) harnessCommand(args []string) error {
 			return err
 		}
 		defer unlock()
+		release, err := identityWriterLock(id)
+		if err != nil {
+			return err
+		}
+		defer release()
 		state, err = readHarnessState(dir, id, p.cwd)
 		if err != nil {
 			return err
@@ -170,9 +183,6 @@ func (a *app) switchHarness(p policy, source string) error {
 	if p.harnessPinned {
 		return invalid("harness for alias %q is locked; use harness unlock first.", p.name)
 	}
-	if err := a.validateHarnessPolicy(p, a.harness); err != nil {
-		return err
-	}
 	if err := require("vaultline"); err != nil {
 		return err
 	}
@@ -182,6 +192,17 @@ func (a *app) switchHarness(p policy, source string) error {
 	}
 	if !uuidPattern.MatchString(id) {
 		return invalid("harness management requires a valid persistent specialist UUID.")
+	}
+	release, err := identityWriterLock(id)
+	if err != nil {
+		return err
+	}
+	defer release()
+	if err := a.checkSwitchPin(p, id); err != nil {
+		return err
+	}
+	if err := a.validateHarnessPolicy(p, a.harness); err != nil {
+		return err
 	}
 	current, err := readHarnessState(dir, id, p.cwd)
 	if err != nil {
@@ -251,6 +272,9 @@ func (a *app) switchHarness(p policy, source string) error {
 	if currentID != id {
 		return invalid("Vaultline identity changed during the switch; no harness was activated.")
 	}
+	if err := a.checkSwitchPin(p, id); err != nil {
+		return err
+	}
 	if err := writeManifest(dir, next, current != nil); err != nil {
 		return err
 	}
@@ -277,6 +301,11 @@ func (a *app) createManaged(p policy) error {
 		return err
 	}
 	defer unlock()
+	release, err := a.lockCreationIdentities(p, "")
+	if err != nil {
+		return err
+	}
+	defer release()
 	if err := absentKey(p.key); err != nil {
 		return err
 	}
@@ -331,6 +360,11 @@ func (a *app) managedLaunch(p policy, id string, interactive, jsonOutput bool, p
 		return true, err
 	}
 	defer unlock()
+	release, err := identityWriterLock(id)
+	if err != nil {
+		return true, err
+	}
+	defer release()
 	state, err := readHarnessState(dir, id, p.cwd)
 	if err != nil {
 		return true, err

@@ -27,6 +27,7 @@ done
 run create fresh-open --harness opencode
 run init fresh-codex --harness codex
 run new "$root/nested with spaces/pi-project" --harness pi
+grep -Fxq 'Resume with: lactl "pi-project"' "$root/out"
 test -f "$root/nested with spaces/pi-project/AGENTS.md"
 run harness show "pi-project"
 grep -Fiq 'Harness: pi' "$root/out"

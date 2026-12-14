@@ -217,23 +217,9 @@ func (a *app) resolvePolicy(cfg table, requested string) (policy, error) {
 	if err != nil {
 		return p, invalid("config field 'defaults.exec' must be a table.")
 	}
-	session, err := mapField(alias, "session")
+	p.key, err = a.aliasSessionKey(alias, p.name)
 	if err != nil {
-		return p, invalid("alias '%s' session must be a table.", p.name)
-	}
-	if s := first(session, "source", "vaultline"); s != "vaultline" {
-		return p, invalid("alias '%s' uses unsupported session source '%v'.", p.name, s)
-	}
-	p.key = text(session, "key", "")
-	if p.key == "" {
-		return p, invalid("alias '%s' must define session.key.", p.name)
-	}
-	if a.store != "" {
-		_, key, ok := strings.Cut(p.key, ":")
-		if !ok || key == "" {
-			return p, invalid("alias '%s' session.key must use store:key syntax.", p.name)
-		}
-		p.key = a.store + ":" + key
+		return p, err
 	}
 	delegated, ok := first(alias, "delegate", first(defaults, "delegate", false)).(bool)
 	if !ok {
@@ -367,4 +353,26 @@ func (a *app) showPolicy(alias string) error {
 		}
 	}
 	return nil
+}
+
+func (a *app) aliasSessionKey(alias table, name string) (string, error) {
+	session, err := mapField(alias, "session")
+	if err != nil {
+		return "", invalid("alias '%s' session must be a table.", name)
+	}
+	if source := first(session, "source", "vaultline"); source != "vaultline" {
+		return "", invalid("alias '%s' uses unsupported session source '%v'.", name, source)
+	}
+	key := text(session, "key", "")
+	if key == "" {
+		return "", invalid("alias '%s' must define session.key.", name)
+	}
+	if a.store != "" {
+		_, suffix, ok := strings.Cut(key, ":")
+		if !ok || suffix == "" {
+			return "", invalid("alias '%s' session.key must use store:key syntax.", name)
+		}
+		key = a.store + ":" + suffix
+	}
+	return key, nil
 }

@@ -135,15 +135,6 @@ func (a *app) create(args []string) error {
 	if e := require("vaultline"); e != nil {
 		return e
 	}
-	if a.harness == "" {
-		if e := a.ensureDirectory(args[0]); e != nil {
-			return e
-		}
-	}
-	p, e := a.loadPolicy(args[0])
-	if e != nil {
-		return e
-	}
 	id := ""
 	if len(args) > 1 {
 		id = args[1]
@@ -153,6 +144,24 @@ func (a *app) create(args []string) error {
 	}
 	if len(args) > 2 || (len(args) == 2 && id == "") {
 		return invalid("codex-ctl create takes at most two arguments (<alias|directory> [session-id]).")
+	}
+	if a.harness == "" {
+		if id != "" && existsDir(args[0]) {
+			cfg, err := a.load()
+			if err != nil {
+				return err
+			}
+			if err := a.requireUnpinned(cfg, "", id); err != nil {
+				return err
+			}
+		}
+		if err := a.ensureDirectory(args[0]); err != nil {
+			return err
+		}
+	}
+	p, e := a.loadPolicy(args[0])
+	if e != nil {
+		return e
 	}
 	if a.harness != "" {
 		if id != "" || a.provider != "" {
@@ -164,6 +173,16 @@ func (a *app) create(args []string) error {
 		fmt.Printf("Stored %s session for alias '%s' in Vaultline key '%s'.\n", a.harness, p.name, p.key)
 		return nil
 	}
+	unlock, e := harnessLocked(harnessDirectory(p.key))
+	if e != nil {
+		return e
+	}
+	defer unlock()
+	release, e := a.lockCreationIdentities(p, id)
+	if e != nil {
+		return e
+	}
+	defer release()
 	if _, e := os.Lstat(filepath.Join(harnessDirectory(p.key), "current.json")); !os.IsNotExist(e) {
 		if e != nil {
 			return e
@@ -592,6 +611,6 @@ func (a *app) provisionLocked(config, dir, name string) error {
 		return e
 	}
 	published = true
-	fmt.Printf("Provisioned specialist '%s' in %s; binding stored at %s.\nResume with: codex-ctl %s\n", name, dir, key, jsonText(name, true))
+	fmt.Printf("Provisioned specialist '%s' in %s; binding stored at %s.\nResume with: lactl %s\n", name, dir, key, jsonText(name, true))
 	return nil
 }
