@@ -1,0 +1,30 @@
+[providers.lab]
+name = "Isolated fixture provider"
+base_url = "http://127.0.0.1:19481/v1"
+model = "fixture-model"
+reasoning_effort = "medium"
+context_window = 8192
+
+[aliases.noexec]
+session.key = "lactl-test:codex.context.demo.id"
+exec.enabled = false
+
+[aliases.restricted]
+session.key = "lactl-test:codex.context.demo.id"
+allowed_callers = ["primary"]
+
+[aliases.missing]
+session.key = "lactl-test:codex.context.missing.id"
+cd = "@PROJECT@/absent"
+
+[aliases.git-policy]
+session.key = "lactl-test:codex.context.demo.id"
+git_write = true
+
+[aliases.extra]
+session.key = "lactl-test:codex.context.demo.id"
+allow_extra_args = true
+
+[aliases.unbound]
+session.key = "lactl-test:codex.context.unbound.id"
+cd = "@PROJECT@"
