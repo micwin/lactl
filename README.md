@@ -67,3 +67,11 @@ For native Codex sessions, the launcher cutover uses the existing Vaultline
 bindings and Codex home. Keep existing Jeff registry transport labels
 until Jeff's readers and writers are ready to change together. Historical
 `codex-resume` configuration is never imported as a side effect of a command.
+
+For Zsh completion, add the following after `compinit` or Oh My Zsh startup.
+`lactl open <Tab>` lists enabled canonical aliases and short aliases.
+
+```zsh
+_lactl() { eval "$(lactl completion zsh)" }
+compdef _lactl lactl
+```

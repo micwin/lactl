@@ -1,4 +1,16 @@
-#compdef codex-ctl
+#compdef lactl
+if [[ $words[2] == open && $CURRENT == 3 ]]; then
+  local -a candidates
+  local listing mapping
+  listing=$(command "$words[1]" list 2>/dev/null) || return 1
+  candidates=("${(@f)listing}")
+  listing=$(command "$words[1]" list-short-aliases 2>/dev/null)
+  for mapping in "${(@f)listing}"; do
+    [[ $mapping == *" -> "* ]] && candidates+=("${mapping%% -> *}")
+  done
+  compadd -- "${candidates[@]}"
+  return
+fi
 _arguments \
   '1:command:(list list-short-aliases list-discovered provider-list contact-handoff-dir show-policy open exec create new delete ephemeral completion)' \
   '2:ephemeral subcommand:(exec --yolo)' \

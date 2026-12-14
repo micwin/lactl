@@ -20,7 +20,8 @@ record_cli policy show-policy demo
 record_cli flag-policy --show-policy d
 record_cli handoff contact-handoff-dir
 record_cli providers-empty provider-list
-for shell in bash zsh fish; do
+# Zsh has its own behavioral test for lactl alias completion.
+for shell in bash fish; do
     record_cli "completion-$shell" completion "$shell"
 done
 
