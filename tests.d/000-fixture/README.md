@@ -12,12 +12,12 @@ Each numbered case defines its own commands and assertions in its `run.sh`.
 `tests.d/lib/fixture.sh` provides the shared environment, Vaultline setup,
 and command helpers.
 
-The suite requires installed Codex and Vaultline executables and permission to
-create an unprivileged Linux user and network namespace. Each CLI case starts a
-real Vaultline daemon on private loopback, with separate test stores and an empty
-Codex home under Smokey state. It exercises offline operations, including native
-error paths. Successful model-backed session creation, interactive sessions and
-noninteractive inference require a separate authenticated acceptance environment.
+The suite requires installed Codex, Vaultline and `strace`, plus permission to
+create unprivileged Linux user, network and PID namespaces. Each CLI case starts
+a real Vaultline daemon on private loopback, with separate test stores and an
+empty Codex home under Smokey state. Takeover sees only the fixture's processes.
+Successful model-backed session creation, interactive sessions and noninteractive
+inference require a separate authenticated acceptance environment.
 
 The fixture creates `lactl-test` and `lactl-test-alt`. It sets
 `CODEX_CTL_VAULTLINE_STORE=lactl-test` for CLI calls by default, and the fixture

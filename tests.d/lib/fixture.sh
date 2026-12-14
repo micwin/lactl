@@ -1,17 +1,22 @@
 # Shared process isolation, real service setup, and CLI assertion helpers.
 
+run_isolated_fixture() {
+    local case_root=$1 executable=$2 script=$3
+    shift 3
+    mkdir -p "$case_root"
+    env -i HOME="$case_root/home" PATH="$PATH" TMPDIR="$case_root/tmp" LC_ALL=C \
+        CODEX_HOME="$case_root/codex" XDG_CONFIG_HOME="$case_root/config" \
+        XDG_DATA_HOME="$case_root/data" XDG_CACHE_HOME="$case_root/cache" \
+        XDG_STATE_HOME="$case_root/state" XDG_RUNTIME_DIR="$case_root/runtime" \
+        LACTL_CASE_ROOT="$case_root" SMOKEY_TEST_ROOT="${SMOKEY_TEST_ROOT:?}" \
+        TEST_BINARY="$executable" \
+        unshare --user --map-root-user --net --pid --mount-proc --kill-child bash "$script" "$@"
+}
+
 setup_fixture() {
-    local script=$1
     if [[ -z ${LACTL_CASE_ROOT:-} ]]; then
-        local case_root="${LACTL_FIXTURE_ROOT:?Run the full Smokey suite}/${SMOKEY_TEST_DIR##*/}"
-        mkdir -p "$case_root"
-        exec env -i HOME="$case_root/home" PATH="$PATH" TMPDIR="$case_root/tmp" \
-            CODEX_HOME="$case_root/codex" XDG_CONFIG_HOME="$case_root/config" \
-            XDG_DATA_HOME="$case_root/data" XDG_CACHE_HOME="$case_root/cache" \
-            XDG_STATE_HOME="$case_root/state" XDG_RUNTIME_DIR="$case_root/runtime" \
-            LACTL_CASE_ROOT="$case_root" SMOKEY_TEST_ROOT="${SMOKEY_TEST_ROOT:?}" \
-            TEST_BINARY="${TEST_BINARY:?}" \
-            unshare --user --map-root-user --net bash "$script"
+        run_isolated_fixture "${LACTL_FIXTURE_ROOT:?Run the full Smokey suite}/${SMOKEY_TEST_DIR##*/}" "${TEST_BINARY:?}" "$@"
+        exit $?
     fi
 
     root=$LACTL_CASE_ROOT
@@ -81,16 +86,20 @@ expect_error() {
 
 # Inspect the real process launch, independently of the Codex response.
 observe_codex() {
-    local native_command=$1 code=0
+    local native_command=$1 code=0 trace_dir
     shift
-    timeout 15 strace -f -qq -s 4096 -e trace=execve -o "$root/exec.trace" \
+    trace_dir=$(mktemp -d "$root/trace.XXXXXXXX")
+    timeout 15 strace -ff -qq -s 4096 -e trace=execve -o "$trace_dir/exec" \
         "$binary" "$@" > "$root/out" 2> "$root/err" || code=$?
     if (( code == 124 )); then
         printf 'Timed out before the observed command finished: %s\n' "$*" >&2
         return 1
     fi
-    grep -E 'execve\("[^"]*/codex", .* = 0$' "$root/exec.trace" > "$root/codex-launches"
-    grep -Fq "\"$native_command\"" "$root/codex-launches"
+    if ! grep -hE 'execve\("[^"]*/codex", .* = 0$' "$trace_dir"/exec.* > "$root/codex-launches" ||
+        ! grep -Fq "\"$native_command\"" "$root/codex-launches"; then
+        printf 'Expected a Codex process with argument %q for %s.\n' "$native_command" "$*" >&2
+        return 1
+    fi
 }
 
 with_extended_policy() {

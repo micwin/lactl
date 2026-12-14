@@ -29,3 +29,27 @@ Codex and Vaultline with private loopback and temporary test stores. Successful
 model-backed sessions and interactive TUI behavior require a separate acceptance run.
 Launch checks observe the real Codex process arguments with `strace`. They do not
 assert Codex or harness error text.
+
+## Reference comparisons
+
+The setup verifies the installed reference against
+[`000-fixture/reference/SHA256SUMS`](000-fixture/reference/SHA256SUMS).
+`LACTL_CODEX_CTL_REFERENCE` can point to another installation with matching
+assets. The suite uses both executables in place. If `TEST_BINARY` is unset,
+it runs the reference on both sides to check the comparison itself.
+
+| Case | Compares |
+| --- | --- |
+| [080-parity-inspection](080-parity-inspection/run.sh) | Exit status and exact stdout and stderr for help, lists, policy, alternate configuration, provider selection and completions. |
+| [090-parity-errors](090-parity-errors/run.sh) | Exit status and exact diagnostics for rejected input, alias and configuration errors, invalid policy and unavailable stores. |
+| [100-parity-state](100-parity-state/run.sh) | TOML, test binding contents and visible filesystem state after imports, store overrides and rejected mutations. |
+| [110-parity-launch](110-parity-launch/run.sh) | Real Codex executable and arguments for configured launches, resume, exec, delete and ephemeral modes, plus post-launch state. |
+
+Each side gets a fresh filesystem fixture and a real private Vaultline daemon.
+The comparator replaces each side's temporary root with `@FIXTURE@` and removes
+process IDs and environment counts from trace records. Other output stays exact.
+The launch case compares the wrapper's handoff to Codex independently of native
+errors or model responses.
+
+To inspect both recordings after a mismatch, use Smokey's `--preserve`.
+The recordings use synthetic session IDs and test stores only.
