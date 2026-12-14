@@ -1,0 +1,116 @@
+Usage: codex-ctl [--config PATH] list
+       codex-ctl [--config PATH] --provider-list
+       codex-ctl [--config PATH] provider-list
+       codex-ctl [--config PATH] list-short-aliases
+       codex-ctl [--config PATH] list-discovered
+       codex-ctl [--config PATH] contact-handoff-dir
+       codex-ctl [--config PATH] [--provider NAME] show-policy <alias>
+       codex-ctl [--config PATH] [--provider NAME] [--yolo] [--takeover] open <alias|directory> [additional Codex args...]
+       codex-ctl [--config PATH] [--provider NAME] [--yolo] exec <alias|directory> [--json] (-- <prompt>|--stdin)
+       codex-ctl [--config PATH] [--provider NAME] create <alias|directory> [session-id]
+       codex-ctl [--config PATH] new <directory>
+       codex-ctl delete <session-uuid>
+       codex-ctl [--provider NAME] [--yolo] ephemeral [options] [-- <initial-prompt>|--stdin]
+       codex-ctl [--provider NAME] [--yolo] ephemeral exec [options] (-- <prompt>|--stdin)
+       codex-ctl completion <bash|zsh|fish>
+
+Examples:
+  codex-ctl --provider-list
+  codex-ctl --provider spark-256k bde
+  codex-ctl --provider spark-256k exec bde -- "Summarize current risks."
+  codex-ctl list
+  codex-ctl bde
+  codex-ctl open bde
+  codex-ctl --yolo open bde
+  codex-ctl --takeover open smokey
+  codex-ctl open --takeover smokey
+  codex-ctl exec bde -- "Summarize current risks."
+  codex-ctl exec bde --json --stdin <prompt.txt
+  codex-ctl --yolo exec bde -- "Run the same alias with temporary danger-full-access."
+  codex-ctl ephemeral --cd /tmp
+  codex-ctl ephemeral --yolo --cd /tmp
+  codex-ctl ephemeral --cd /tmp -- "Start by inspecting this directory."
+  codex-ctl ephemeral exec --cd /tmp -- "One-shot disposable task."
+  codex-ctl create /home/micwin/projects/handshake
+  codex-ctl new ./haste
+  codex-ctl show-policy bde
+  codex-ctl list-discovered
+
+Configuration:
+  ${CONFIG_PATH}
+
+Aliases are explicit policy boundaries. A runnable alias must be declared in
+the TOML config and defines its Vaultline session key, sandbox, approval mode,
+working directory, added directories, delegation policy, and whether extra
+Codex arguments are allowed.
+
+Aliases that are expected to create commits should set git_write = true. Git
+metadata is not reliably writable in Codex workspace-write sandboxes, so
+codex-ctl requires danger-full-access for git_write aliases.
+
+Short aliases are explicit local names that map to canonical aliases. They do
+not carry session ids or policy and cannot shadow configured aliases.
+
+[contact].handoff_dir is the single shared writable path added to
+workspace-write launches for restricted specialist-to-Jeff fallback messages.
+It must be an existing absolute path ending in gatehouse/specialists.
+
+Vaultline stores session ids only. create starts a fresh Codex session when no
+session-id is supplied; pass a session-id only to import an existing session.
+When create receives a directory target whose basename is not configured yet,
+it appends a safe directory-derived alias policy using inherited sandbox and
+approval defaults. Use --list-discovered only for migration or audit of
+existing codex.context.*.id keys.
+
+CODEX_CTL_VAULTLINE_STORE selects a store for session lookup, binding and
+discovery. With no override, configured keys are used as written and discovery
+uses ai. Newly generated aliases record the selected store.
+
+new <directory> provisions an independent persistent project specialist in one
+step: create missing directories, preserve existing guidance, add generic
+AGENTS.md/.agents/index.md, configure YOLO/never with inherited model, create
+one fresh session and register it with Jeff. Bare names are directory paths
+relative to the caller, not aliases. Existing alias/key/registry collisions and
+symlink paths are refused. Quoted spaces are supported, including basenames.
+No application code, Git initialization or shared browser profiles are created.
+Backend failure publishes no runnable alias. Unbound allocations retain private
+recovery receipts under XDG_STATE_HOME/codex-ctl/pending; never blindly retry or
+replace a session when recovery is pending.
+
+--yolo is an invocation-only override for launch commands. It forces
+sandbox=danger-full-access and approval=never for the generated Codex argv
+without modifying sessions.toml, Vaultline, alias policy, or persistent Codex
+configuration.
+
+--takeover is an invocation-only override for interactive persistent launches.
+Before starting codex resume in the current TTY, it terminates local Codex
+writer processes already resuming the same session id. It never changes
+sessions.toml or Vaultline and is rejected on non-interactive commands.
+
+All Codex processes launched by codex-ctl receive
+-c sandbox_workspace_write.network_access=true. This enables network access
+without changing the selected filesystem sandbox or any persistent policy.
+Launches also set -c check_for_update_on_startup=false,
+-c features.memories=true, and -c tui.show_tooltips=false for this invocation.
+
+Browser automation uses the global isolated Playwright MCP with Chromium.
+Launch defaults disable the competing desktop browser features/plugins while
+retaining unrelated plugins and node_repl. Existing/future aliases inherit the
+global MCP; ephemeral launches copy it and retain disposable browser runtime
+state under their isolated HOME/XDG/TMP paths. Network/search are separate tools.
+
+--provider NAME selects a configured inference provider for one invocation.
+Put it before the command/alias, or among ephemeral options. Alias/default
+provider policies are supported too. --provider default delegates inference
+settings to the existing alias and Codex config. --provider-list lists provider
+names, models, endpoints, and context sizes without contacting a server.
+Provider selection never replaces a session id or changes filesystem policy.
+
+ephemeral launches native interactive Codex TUI in an isolated runtime with
+history.persistence="none" and creates no alias, Vaultline key, or
+session-config binding. It copies required auth/config and Codex app bootstrap
+caches into a temporary isolated runtime tree and uses best-effort local cleanup
+only; it cannot erase server-side retention, external audit logs, terminal
+scrollback, backups, filesystem snapshots, or intentional files written into
+the selected workspace. Use "ephemeral exec" for explicit one-shot
+non-interactive execution.

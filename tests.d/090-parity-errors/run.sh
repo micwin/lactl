@@ -51,11 +51,31 @@ CODEX_CTL_VAULTLINE_STORE=absent-test-store record_cli missing-store list-discov
 vaultline store seal lactl-test-alt --keep-keys >/dev/null
 CODEX_CTL_VAULTLINE_STORE=lactl-test-alt record_cli sealed-store list-discovered
 
+# Compare duplicate errors by cause while retaining exact exit and stdout checks.
+# The two TOML implementations format their parser diagnostics differently.
+record_toml_duplicate() {
+    local name=$1 cause=$2 pattern=$3
+    shift 3
+    record_cli "$name" "$@"
+    if ! grep -Eq '^[1-9][0-9]*$' "$observations/$name.exit" ||
+        [[ -s $observations/$name.stdout ]] ||
+        ! grep -Eq -- "$pattern" "$observations/$name.stderr"; then
+        printf 'Expected %s with a nonzero exit and empty stdout.\n' "$cause" >&2
+        cat "$observations/$name.stderr" >&2
+        return 1
+    fi
+    printf '%s\n' "$cause" > "$observations/$name.stderr"
+}
+
 # TOML collisions and bad mappings are rejected before use.
 cp "$config" "$root/duplicate.toml"
 printf '\n[aliases.demo]\nsession.key = "lactl-test:codex.context.other.id"\n' >> "$root/duplicate.toml"
-record_cli duplicate-canonical --config "$root/duplicate.toml" list
+record_toml_duplicate duplicate-canonical 'duplicate canonical alias table' \
+    "tomllib\.TOMLDecodeError: Cannot declare \('aliases', 'demo'\) twice|toml: table demo already exists" \
+    --config "$root/duplicate.toml" list
 sed '/^d = "demo"$/p' "$config" > "$root/duplicate-short.toml"
-record_cli duplicate-short --config "$root/duplicate-short.toml" list-short-aliases
+record_toml_duplicate duplicate-short 'duplicate short alias key' \
+    'tomllib\.TOMLDecodeError: Cannot overwrite a value|toml: key d is already defined' \
+    --config "$root/duplicate-short.toml" list-short-aliases
 sed 's/^d = "demo"/d = "missing-target"/' "$config" > "$root/dangling.toml"
 record_cli dangling-short --config "$root/dangling.toml" show-policy d

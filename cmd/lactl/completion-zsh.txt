@@ -1,0 +1,13 @@
+#compdef codex-ctl
+_arguments \
+  '1:command:(list list-short-aliases list-discovered provider-list contact-handoff-dir show-policy open exec create new delete ephemeral completion)' \
+  '2:ephemeral subcommand:(exec --yolo)' \
+  '--yolo[force danger-full-access and approval never for this invocation only]' \
+  '--takeover[terminate existing local writer before opening this session in the active TTY]' \
+  '--config[config path]:path:_files' \
+  '--provider[inference provider for this invocation]:provider:' \
+  '--provider-list[list configured inference providers]' \
+  '*::arg:->args'
+case "$words[2]" in
+  new) _files -/ ;;
+esac

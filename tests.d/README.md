@@ -47,7 +47,10 @@ it runs the reference on both sides to check the comparison itself.
 
 Each side gets a fresh filesystem fixture and a real private Vaultline daemon.
 The comparator replaces each side's temporary root with `@FIXTURE@` and removes
-process IDs and environment counts from trace records. Other output stays exact.
+process IDs and environment counts from trace records. The duplicate canonical
+alias table and duplicate short alias key cases compare the parser error cause,
+require empty stdout and still compare the exact nonzero exit status. Other
+output stays exact.
 The launch case compares the wrapper's handoff to Codex independently of native
 errors or model responses.
 

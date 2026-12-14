@@ -1,5 +1,14 @@
 # lactl
 
+Build the binary with `./build.sh`. The output is `dist/lactl`.
+Run `./build.sh --install` to build and install it to `~/.local/bin/lactl`
+as the current user. Set `LACTL_INSTALL_DIR` to use another directory.
+
+`lactl version` and `lactl --version` report the lactl version. The first
+version is `0.1.0` because codex-ctl has no published semantic version. The
+exact compatibility reference is recorded in
+[`tests.d/000-fixture/reference/SHA256SUMS`](tests.d/000-fixture/reference/SHA256SUMS).
+
 Run the full Smokey suite from the project root:
 
 ```sh

@@ -1,0 +1,8 @@
+complete -c codex-ctl -f -a 'list list-short-aliases list-discovered provider-list contact-handoff-dir show-policy open exec create new delete ephemeral completion'
+complete -c codex-ctl -l provider -r -d 'inference provider for this invocation'
+complete -c codex-ctl -l provider-list -d 'list configured inference providers'
+complete -c codex-ctl -l yolo -d 'force danger-full-access and approval never for this invocation only'
+complete -c codex-ctl -l takeover -d 'terminate existing local writer before opening this session in the active TTY'
+complete -c codex-ctl -n '__fish_seen_subcommand_from ephemeral' -f -a 'exec'
+complete -c codex-ctl -n '__fish_seen_subcommand_from ephemeral' -l yolo -d 'force danger-full-access and approval never for this invocation only'
+complete -c codex-ctl -n '__fish_seen_subcommand_from new' -a '(__fish_complete_directories)' -d 'new specialist project directory'

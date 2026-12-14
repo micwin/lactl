@@ -1,0 +1,21 @@
+_codex_ctl() {
+  local cur prev words cword
+  _init_completion || return
+  local commands="list list-short-aliases list-discovered provider-list contact-handoff-dir show-policy open exec create new delete ephemeral completion"
+  if [[ "$prev" == "--provider" ]]; then
+    COMPREPLY=($(compgen -W "$(codex-ctl --provider-list 2>/dev/null | awk -F '\t' 'NR>1 && NF>=4 {sub(/^[* ] /,"",$1); print $1}')" -- "$cur"))
+    return
+  fi
+  if [[ "$prev" == "new" ]]; then
+    _filedir -d
+    return
+  fi
+  if [[ $cword -eq 2 && "${words[1]}" == "ephemeral" ]]; then
+    COMPREPLY=($(compgen -W "exec --yolo --provider --cd --sandbox --approval --model --stdin" -- "$cur"))
+    return
+  fi
+  if [[ $cword -eq 1 ]]; then
+    COMPREPLY=($(compgen -W "$commands --provider-list --provider --list --list-short-aliases --list-discovered --show-policy --config --yolo --takeover --help" -- "$cur"))
+  fi
+}
+complete -F _codex_ctl codex-ctl
