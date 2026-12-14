@@ -41,7 +41,7 @@ func (a *app) providers(required bool) (string, map[string]provider, error) {
 	if _, err := os.Stat(a.config); os.IsNotExist(err) && !required {
 		return "default", out, nil
 	}
-	cfg, err := a.load(required)
+	cfg, err := a.load()
 	if err != nil {
 		return "", nil, err
 	}

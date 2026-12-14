@@ -3,7 +3,7 @@ package main
 import "fmt"
 
 // Version of the lactl CLI.
-const version = "0.8.0"
+const version = "0.8.1"
 
 func showVersion(args []string) error {
 	if len(args) != 0 {

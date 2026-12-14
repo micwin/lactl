@@ -73,7 +73,7 @@ func (a *app) harnessCommand(args []string) error {
 			source = rest[1]
 		}
 	}
-	p, err := a.loadPolicy(a.alias(alias))
+	p, err := a.loadPolicy(alias)
 	if err != nil {
 		return err
 	}

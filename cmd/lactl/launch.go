@@ -198,7 +198,7 @@ func (a *app) open(args []string) error {
 	if len(args) == 0 {
 		return invalid("codex-ctl open requires an alias or directory.")
 	}
-	p, err := a.loadPolicy(a.alias(args[0]))
+	p, err := a.loadPolicy(args[0])
 	if err != nil {
 		return err
 	}
@@ -240,7 +240,7 @@ func (a *app) execute(args []string) error {
 	if err := require("vaultline"); err != nil {
 		return err
 	}
-	p, e := a.loadPolicy(a.alias(args[0]))
+	p, e := a.loadPolicy(args[0])
 	if e != nil {
 		return e
 	}

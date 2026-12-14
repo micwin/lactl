@@ -52,3 +52,18 @@ and Linux namespace support before running the suite.
 ## Specialist harnesses
 
 See [Specialist harnesses](docs/harness.md) for managed Codex, OpenCode and Pi provisioning, switching, portable MCP and recovery data.
+
+## Jeff launcher integration
+
+Jeff can invoke `lactl exec ALIAS -- PROMPT`, `lactl list`,
+`lactl list-short-aliases`, `lactl show-policy ALIAS` and
+`lactl contact-handoff-dir` using the existing output formats.
+Keep the caller role and explicit config override when replacing the
+executable. Configured canonical and short aliases take precedence over
+local directories with the same name. Use an explicit directory path to
+request directory-based resolution.
+
+For native Codex sessions, the launcher cutover uses the existing Vaultline
+bindings and Codex home. Keep existing Jeff registry transport labels
+until Jeff's readers and writers are ready to change together. Historical
+`codex-resume` configuration is never imported as a side effect of a command.

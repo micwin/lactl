@@ -23,7 +23,7 @@ func (a *app) status(args []string) error {
 	if len(args) > 0 && !asJSON {
 		return invalid("usage: lactl status [--json]")
 	}
-	cfg, err := a.load(false)
+	cfg, err := a.load()
 	if err != nil {
 		return err
 	}

@@ -12,20 +12,8 @@ import (
 
 type table = map[string]any
 
-func (a *app) load(migrate bool) (table, error) {
+func (a *app) load() (table, error) {
 	data, err := os.ReadFile(a.config)
-	if os.IsNotExist(err) && migrate && a.config == a.defaultPath {
-		if old, readErr := os.ReadFile(a.legacyPath); readErr == nil {
-			if err = os.MkdirAll(filepath.Dir(a.config), 0700); err != nil {
-				return nil, err
-			}
-			if err = writeExclusive(a.config, old, 0600); err != nil {
-				return nil, err
-			}
-			fmt.Fprintf(os.Stderr, "Migrated config: %s -> %s\n", a.legacyPath, a.defaultPath)
-			data = old
-		}
-	}
 	if os.IsNotExist(err) {
 		return nil, invalid("codex-ctl config not found at '%s'.\nCreate it from sessions.example.toml or set CODEX_CTL_CONFIG.", a.config)
 	}
@@ -109,7 +97,7 @@ func shorts(cfg, aliases table) (table, error) {
 	return short, nil
 }
 func (a *app) list(short bool) error {
-	cfg, err := a.load(true)
+	cfg, err := a.load()
 	if err != nil {
 		return err
 	}
@@ -178,10 +166,9 @@ type policy struct {
 }
 
 func (a *app) loadPolicy(requested string) (policy, error) {
-	var p policy
-	cfg, err := a.load(true)
+	cfg, err := a.load()
 	if err != nil {
-		return p, err
+		return policy{}, err
 	}
 	return a.resolvePolicy(cfg, requested)
 }
@@ -202,6 +189,12 @@ func (a *app) resolvePolicy(cfg table, requested string) (policy, error) {
 	if err != nil {
 		return p, err
 	}
+	if _, canonical := aliases[requested]; !canonical {
+		if _, abbreviated := short[requested]; !abbreviated {
+			requested = a.alias(requested)
+		}
+	}
+	p.name, p.requested = requested, requested
 	if n, ok := short[requested].(string); ok {
 		p.name = n
 	}

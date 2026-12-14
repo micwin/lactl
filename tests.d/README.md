@@ -60,3 +60,4 @@ The recordings use synthetic session IDs and test stores only.
 - `120-harness` covers explicit switching, native transcript formats, binary attachments, portable MCP, stable Vaultline identity and rollback on unsupported inputs.
 - `130-harness-lifecycle` covers new/create/init, identity separation, repeat provisioning, same-target switch and writer exclusion.
 - `140-harness-lock` covers short aliases, policy edits, permissions, idempotency, and rejection before harness staging.
+- `150-jeff-launcher` checks Jeff command contracts, exact alias precedence, native resume, handoff policy, and read-only shared config discovery.

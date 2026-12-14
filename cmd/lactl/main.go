@@ -28,9 +28,9 @@ func fail(code int, format string, args ...any) error {
 func invalid(format string, args ...any) error { return fail(1, "Error: "+format, args...) }
 
 type app struct {
-	config, defaultPath, legacyPath, caller, store, provider string
-	yolo, takeover                                           bool
-	harness                                                  harness
+	config, caller, store, provider string
+	yolo, takeover                  bool
+	harness                         harness
 }
 
 func env(name, fallback string) string {
@@ -51,7 +51,7 @@ func newApp() *app {
 			def = previous
 		}
 	}
-	return &app{config: env("CODEX_CTL_CONFIG", def), defaultPath: def, legacyPath: filepath.Join(base, "codex-resume", "sessions.toml"), caller: env("CODEX_CTL_CALLER_ROLE", "human"), store: os.Getenv("CODEX_CTL_VAULTLINE_STORE")}
+	return &app{config: env("CODEX_CTL_CONFIG", def), caller: env("CODEX_CTL_CALLER_ROLE", "human"), store: os.Getenv("CODEX_CTL_VAULTLINE_STORE")}
 }
 func (a *app) usage() string {
 	raw, _ := assets.ReadFile("help.txt")
@@ -228,12 +228,12 @@ func (a *app) dispatch(args []string) error {
 			if len(rest) != 1 {
 				return invalid("show-policy requires exactly one alias.")
 			}
-			return a.showPolicy(a.alias(rest[0]))
+			return a.showPolicy(rest[0])
 		case "contact-handoff-dir":
 			if len(rest) != 0 {
 				return invalid("contact-handoff-dir does not accept arguments.")
 			}
-			cfg, err := a.load(true)
+			cfg, err := a.load()
 			if err != nil {
 				return err
 			}

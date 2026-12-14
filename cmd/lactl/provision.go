@@ -75,11 +75,11 @@ func rejectSymlinks(path string) error {
 func (a *app) contextKey(alias string) string {
 	return a.discoveryStore() + ":codex.context." + alias + ".id"
 }
-func (a *app) ensureDirectory(target, name string) error {
+func (a *app) ensureDirectory(target string) error {
 	if !existsDir(target) {
 		return nil
 	}
-	cfg, err := a.load(true)
+	cfg, err := a.load()
 	if err != nil {
 		return err
 	}
@@ -91,6 +91,13 @@ func (a *app) ensureDirectory(target, name string) error {
 	if err != nil {
 		return err
 	}
+	if _, ok := aliases[target]; ok {
+		return nil
+	}
+	if _, ok := short[target]; ok {
+		return nil
+	}
+	name := a.alias(target)
 	if !directoryAliasPattern.MatchString(name) {
 		return invalid("directory-derived alias '%s' is not a safe codex-ctl alias name.", name)
 	}
@@ -128,13 +135,12 @@ func (a *app) create(args []string) error {
 	if e := require("vaultline"); e != nil {
 		return e
 	}
-	alias := a.alias(args[0])
 	if a.harness == "" {
-		if e := a.ensureDirectory(args[0], alias); e != nil {
+		if e := a.ensureDirectory(args[0]); e != nil {
 			return e
 		}
 	}
-	p, e := a.loadPolicy(alias)
+	p, e := a.loadPolicy(args[0])
 	if e != nil {
 		return e
 	}
