@@ -21,7 +21,7 @@ import (
 var directoryAliasPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 var newAliasPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_. -]*$`)
 var embeddedUUID = regexp.MustCompile(`(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}`)
-var reserved = []string{"new", "list", "list-short-aliases", "list-discovered", "provider-list", "contact-handoff-dir", "show-policy", "open", "exec", "create", "delete", "ephemeral", "completion", "version"}
+var reserved = []string{"new", "list", "list-short-aliases", "list-discovered", "provider-list", "contact-handoff-dir", "show-policy", "open", "exec", "create", "delete", "ephemeral", "completion", "version", "help", "status", "skill"}
 
 // Prepare complete data in the target directory before publishing a new file.
 func publish(path string, data []byte, mode os.FileMode, replace bool) error {

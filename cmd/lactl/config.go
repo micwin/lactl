@@ -126,14 +126,23 @@ func (a *app) list(short bool) error {
 			fmt.Printf("%s -> %s\n", n, m[n])
 		}
 	} else {
-		for _, n := range sortedKeys(aliases) {
-			if p, ok := aliases[n].(table); ok && enabled(p) {
-				fmt.Println(n)
-			}
+		for _, name := range enabledAliases(aliases) {
+			fmt.Println(name)
 		}
 	}
 	return nil
 }
+
+func enabledAliases(aliases table) []string {
+	names := make([]string, 0, len(aliases))
+	for _, name := range sortedKeys(aliases) {
+		if policy, ok := aliases[name].(table); ok && enabled(policy) {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 func handoff(cfg table, required bool) (string, error) {
 	contact, err := mapField(cfg, "contact")
 	if err != nil {

@@ -1,0 +1,50 @@
+lactl — manage Codex sessions
+
+Usage: lactl [--config PATH] [--provider NAME] [--yolo] <command>
+       lactl [--config PATH] [--provider NAME] [--yolo] [--takeover] <alias|directory>
+
+Inspect
+  status [--json]               Show version, config directory, session count and Vaultline details.
+  list                          List enabled canonical aliases.
+  list-short-aliases            List short aliases and their targets.
+  list-discovered               Find session keys in the selected Vaultline store.
+  show-policy <alias>           Show the effective launch policy and key name.
+  provider-list                 List configured inference providers.
+  contact-handoff-dir           Print the Jeff handoff directory.
+
+Work with sessions
+  open <alias|directory>        Resume a persistent session interactively.
+  exec <alias|directory> [--json] (-- <prompt>|--stdin)
+                                Run a prompt in a persistent session.
+  create <alias|directory> [session-id]
+                                Create a session or bind the supplied session ID.
+  new <directory>               Provision a persistent project specialist.
+  delete <session-uuid>         Delete a session by UUID. Its alias and binding remain.
+  ephemeral [options] [-- <prompt>|--stdin]
+                                Open an isolated interactive session.
+  ephemeral exec [options] (-- <prompt>|--stdin)
+                                Run a one-shot prompt in an isolated session.
+
+Tool commands
+  help                          Show this page.
+  skill                         Print the complete Agent Skill as SKILL.md.
+  version, --version            Print the lactl version.
+  completion <bash|zsh|fish>     Generate shell completion.
+
+Launch options
+  --yolo                        Use full filesystem access without approvals.
+  --takeover                    Stop local writers for this session before open.
+  --provider NAME               Select an inference provider for this invocation.
+  Ephemeral options: --cd PATH, --sandbox MODE, --approval MODE, --model NAME.
+
+Configuration: ${CONFIG_PATH}
+CODEX_CTL_CONFIG selects a config file. CODEX_CTL_CALLER_ROLE selects the caller
+role. CODEX_CTL_VAULTLINE_STORE overrides the store for session bindings and
+discovery. With no override, alias keys apply and discovery uses the ai store.
+
+Examples
+  lactl list
+  lactl show-policy demo
+  lactl open demo
+  lactl exec demo --json --stdin < prompt.txt
+  lactl ephemeral exec --cd . -- "Summarize this project"

@@ -2,8 +2,8 @@ package main
 
 import "fmt"
 
-// codex-ctl did not publish a semantic version. This is the first lactl version.
-const version = "0.1.0"
+// Version of the lactl CLI.
+const version = "0.6.0"
 
 func showVersion(args []string) error {
 	if len(args) != 0 {

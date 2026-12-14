@@ -4,6 +4,27 @@ Build the binary with `./build.sh`. The output is `dist/lactl`.
 Run `./build.sh --install` to build and install it to `~/.local/bin/lactl`
 as the current user. Set `LACTL_INSTALL_DIR` to use another directory.
 
+Run `lactl help` for the lactl command overview. `lactl --help` and `-h`
+retain the original codex-ctl help output for compatibility.
+
+`lactl skill` prints a complete Agent Skill document on stdout. Redirect
+its output to `SKILL.md` in the desired `lactl` skill directory.
+
+`lactl status` shows the version, the effective configuration directory, the
+number of enabled canonical aliases, and the Vaultline stores, executable and
+version. The count excludes short aliases and disabled aliases. Status runs
+only the local `vaultline version` command and works without the daemon.
+Use `lactl status --json` for JSON output. Unavailable executable or version
+details are represented by `null`.
+
+The default session configuration is
+`${XDG_CONFIG_HOME:-$HOME/.config}/lactl/sessions.toml`. When that file is
+absent, lactl can use an existing `codex-ctl/sessions.toml` in the same XDG
+config directory. `--config PATH` and `CODEX_CTL_CONFIG` still override the
+default. To share the migrated configuration with codex-ctl, move its config
+directory to `lactl` and leave a relative `codex-ctl -> lactl` symlink. Existing
+Vaultline keys and persistent session bindings require no migration.
+
 `lactl version` and `lactl --version` report the lactl version. The first
 version is `0.1.0` because codex-ctl has no published semantic version. The
 exact compatibility reference is recorded in

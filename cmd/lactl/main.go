@@ -13,7 +13,7 @@ import (
 
 // The initial port retains the public help and completion text of codex-ctl.
 //
-//go:embed *.txt AGENTS.md index.md
+//go:embed *.txt AGENTS.md index.md lactl-skill.md
 var assets embed.FS
 
 type cliError struct {
@@ -41,7 +41,15 @@ func env(name, fallback string) string {
 func newApp() *app {
 	home, _ := os.UserHomeDir()
 	base := env("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	def := filepath.Join(base, "codex-ctl", "sessions.toml")
+	def := filepath.Join(base, "lactl", "sessions.toml")
+	previous := filepath.Join(base, "codex-ctl", "sessions.toml")
+	// Existing installations can keep using their old policy until it is moved.
+	// An unreadable or dangling new config should report its own error.
+	if _, err := os.Lstat(def); os.IsNotExist(err) {
+		if _, previousErr := os.Lstat(previous); previousErr == nil {
+			def = previous
+		}
+	}
 	return &app{config: env("CODEX_CTL_CONFIG", def), defaultPath: def, legacyPath: filepath.Join(base, "codex-resume", "sessions.toml"), caller: env("CODEX_CTL_CALLER_ROLE", "human"), store: os.Getenv("CODEX_CTL_VAULTLINE_STORE")}
 }
 func (a *app) usage() string {
@@ -122,6 +130,26 @@ func (a *app) rejectOptions(command string, provider, yolo, takeover bool) error
 func (a *app) dispatch(args []string) error {
 	command, rest := args[0], args[1:]
 	switch command {
+	case "skill":
+		if len(rest) != 0 {
+			return invalid("skill does not accept arguments.")
+		}
+		raw, err := assets.ReadFile("lactl-skill.md")
+		if err != nil {
+			return err
+		}
+		_, err = os.Stdout.Write(raw)
+		return err
+	case "help":
+		if len(rest) != 0 {
+			return invalid("help does not accept arguments.")
+		}
+		raw, err := assets.ReadFile("lactl-help.txt")
+		if err != nil {
+			return err
+		}
+		fmt.Print(strings.ReplaceAll(string(raw), "${CONFIG_PATH}", a.config))
+		return nil
 	case "--help", "-h":
 		fmt.Print(a.usage())
 		return nil
@@ -158,11 +186,13 @@ func (a *app) dispatch(args []string) error {
 		default:
 			return a.ephemeral(rest)
 		}
-	case "list", "list-short-aliases", "list-discovered", "provider-list", "show-policy", "contact-handoff-dir", "delete", "completion":
+	case "list", "list-short-aliases", "list-discovered", "provider-list", "show-policy", "contact-handoff-dir", "delete", "completion", "status":
 		if err := a.rejectOptions(command, command == "show-policy", false, false); err != nil {
 			return err
 		}
 		switch command {
+		case "status":
+			return a.status(rest)
 		case "list":
 			return a.list(false)
 		case "list-short-aliases":
