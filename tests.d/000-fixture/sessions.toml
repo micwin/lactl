@@ -1,0 +1,22 @@
+version = 1
+
+[defaults]
+sandbox = "workspace-write"
+approval = "never"
+[defaults.exec]
+enabled = true
+
+[aliases.demo]
+session.key = "ai:codex.context.demo.id"
+cd = "@PROJECT@"
+add_dirs = ["@PROJECT@"]
+
+[aliases.disabled]
+enabled = false
+session.key = "ai:codex.context.disabled.id"
+
+[short_aliases]
+d = "demo"
+
+[contact]
+handoff_dir = "@HANDOFF@"
