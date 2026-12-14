@@ -1,0 +1,4 @@
+{"type":"session","version":3,"id":"00000000-0000-4000-8000-000000000033","timestamp":"2026-01-02T03:04:05.000Z","cwd":"/fixture/project"}
+{"type":"message","id":"aa000001","parentId":null,"timestamp":"2026-01-02T03:04:06.000Z","message":{"role":"user","content":[{"type":"text","text":"Initial shared history"}],"timestamp":1767323046000}}
+{"type":"message","id":"aa000002","parentId":"aa000001","timestamp":"2026-01-02T03:04:07.000Z","message":{"role":"user","content":[{"type":"text","text":"First branch"}],"timestamp":1767323047000}}
+{"type":"message","id":"aa000003","parentId":"aa000001","timestamp":"2026-01-02T03:04:08.000Z","message":{"role":"user","content":[{"type":"text","text":"Second branch"}],"timestamp":1767323048000}}

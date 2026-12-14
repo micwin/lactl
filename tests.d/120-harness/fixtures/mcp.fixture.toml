@@ -1,0 +1,10 @@
+
+[aliases.demo.harness_mcp.local_docs]
+command = "fixture-mcp"
+args = ["--readonly", "path with spaces"]
+env_vars = ["LACTL_TEST_FIXTURE_TOKEN"]
+enabled = false
+
+[aliases.demo.harness_mcp.remote_docs]
+url = "https://example.invalid/mcp"
+enabled = false

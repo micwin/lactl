@@ -30,6 +30,7 @@ func invalid(format string, args ...any) error { return fail(1, "Error: "+format
 type app struct {
 	config, defaultPath, legacyPath, caller, store, provider string
 	yolo, takeover                                           bool
+	harness                                                  harness
 }
 
 func env(name, fallback string) string {
@@ -89,16 +90,20 @@ func (a *app) run(args []string) error {
 	for len(args) > 0 {
 		name, value, equal := strings.Cut(args[0], "=")
 		switch {
-		case name == "--config" || name == "--provider":
+		case name == "--config" || name == "--provider" || name == "--harness":
 			if !equal {
 				if len(args) < 2 {
-					return invalid("%s requires a %s.", name, map[string]string{"--provider": "name", "--config": "path"}[name])
+					return invalid("%s requires a %s.", name, map[string]string{"--provider": "name", "--config": "path", "--harness": "name"}[name])
 				}
 				value = args[1]
 				args = args[1:]
 			}
 			if name == "--provider" {
 				if err := a.providerOption(value, equal); err != nil {
+					return err
+				}
+			} else if name == "--harness" {
+				if err := a.harnessOption(value); err != nil {
 					return err
 				}
 			} else {
@@ -129,6 +134,9 @@ func (a *app) rejectOptions(command string, provider, yolo, takeover bool) error
 }
 func (a *app) dispatch(args []string) error {
 	command, rest := args[0], args[1:]
+	if a.harness != "" && !contains([]string{"new", "create", "init", "harness"}, command) {
+		return invalid("--harness applies only to new, create, init, and harness switch; use an explicit switch before launching.")
+	}
 	switch command {
 	case "skill":
 		if len(rest) != 0 {
@@ -157,6 +165,8 @@ func (a *app) dispatch(args []string) error {
 		command = command[2:]
 	}
 	switch command {
+	case "harness":
+		return a.harnessCommand(rest)
 	case "new":
 		if err := a.rejectOptions("new (already provisions YOLO policy)", false, false, false); err != nil {
 			if a.takeover && !a.yolo && a.provider == "" {
@@ -168,20 +178,30 @@ func (a *app) dispatch(args []string) error {
 			fmt.Print(a.usage())
 			return nil
 		}
+		var err error
+		rest, err = a.extractHarness(rest)
+		if err != nil {
+			return err
+		}
 		if len(rest) != 1 {
 			return invalid("usage: codex-ctl new <directory>")
 		}
 		return a.provision(rest[0])
 	case "open":
 		return a.open(rest)
-	case "exec", "create", "ephemeral":
-		if err := a.rejectOptions(command, true, command != "create", false); err != nil {
+	case "exec", "create", "init", "ephemeral":
+		if err := a.rejectOptions(command, true, command != "create" && command != "init", false); err != nil {
 			return err
 		}
 		switch command {
 		case "exec":
 			return a.execute(rest)
-		case "create":
+		case "create", "init":
+			var err error
+			rest, err = a.extractHarness(rest)
+			if err != nil {
+				return err
+			}
 			return a.create(rest)
 		default:
 			return a.ephemeral(rest)

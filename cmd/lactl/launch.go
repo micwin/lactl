@@ -187,9 +187,6 @@ func (a *app) open(args []string) error {
 	if err := require("vaultline"); err != nil {
 		return err
 	}
-	if err := require("codex"); err != nil {
-		return err
-	}
 	for len(args) > 0 && (args[0] == "--takeover" || args[0] == "--yolo") {
 		if args[0] == "--takeover" {
 			a.takeover = true
@@ -222,6 +219,9 @@ func (a *app) open(args []string) error {
 	if err != nil {
 		return err
 	}
+	if managed, err := a.managedLaunch(p, sid, true, false, "", extra); managed {
+		return err
+	}
 	cmd, err := a.policyOptions([]string{"resume"}, p, "resume")
 	if err != nil {
 		return err
@@ -238,9 +238,6 @@ func (a *app) execute(args []string) error {
 		return a.usageError()
 	}
 	if err := require("vaultline"); err != nil {
-		return err
-	}
-	if err := require("codex"); err != nil {
 		return err
 	}
 	p, e := a.loadPolicy(a.alias(args[0]))
@@ -269,6 +266,9 @@ func (a *app) execute(args []string) error {
 	id, e := sessionID(p.key)
 	if e != nil {
 		return e
+	}
+	if managed, err := a.managedLaunch(p, id, false, len(cmd) > 1, prompt, nil); managed {
+		return err
 	}
 	cmd, e = a.policyOptions(cmd, p, "exec")
 	if e != nil {

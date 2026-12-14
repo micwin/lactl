@@ -173,6 +173,8 @@ type policy struct {
 	name, requested, description, key, sandbox, approval, model, provider, cwd, handoff string
 	modelExplicit, search, gitWrite, delegate, extra, execEnabled                       bool
 	dirs, callers                                                                       []string
+	harnessMCP                                                                          table
+	harnessPinned                                                                       bool
 }
 
 func (a *app) loadPolicy(requested string) (policy, error) {
@@ -280,6 +282,14 @@ func (a *app) resolvePolicy(cfg table, requested string) (policy, error) {
 		}
 	}
 	p.handoff, err = handoff(cfg, false)
+	if err != nil {
+		return p, err
+	}
+	p.harnessPinned, ok = first(alias, "harness_locked", false).(bool)
+	if !ok {
+		return p, invalid("alias %q field harness_locked must be boolean.", p.name)
+	}
+	p.harnessMCP, err = mapField(alias, "harness_mcp")
 	if err != nil {
 		return p, err
 	}

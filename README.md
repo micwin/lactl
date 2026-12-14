@@ -48,3 +48,7 @@ Run cases through Smokey so they receive the suite environment and managed state
 The CLI checks use installed Codex and Vaultline with private loopback, a
 temporary Codex home, and temporary Vaultline stores. Setup checks the tools
 and Linux namespace support before running the suite.
+
+## Specialist harnesses
+
+See [Specialist harnesses](docs/harness.md) for managed Codex, OpenCode and Pi provisioning, switching, portable MCP and recovery data.

@@ -1,4 +1,4 @@
-lactl — manage Codex sessions
+lactl — manage specialist sessions
 
 Usage: lactl [--config PATH] [--provider NAME] [--yolo] <command>
        lactl [--config PATH] [--provider NAME] [--yolo] [--takeover] <alias|directory>
@@ -16,9 +16,15 @@ Work with sessions
   open <alias|directory>        Resume a persistent session interactively.
   exec <alias|directory> [--json] (-- <prompt>|--stdin)
                                 Run a prompt in a persistent session.
-  create <alias|directory> [session-id]
+  create <alias|directory> [session-id|--harness NAME]
                                 Create a session or bind the supplied session ID.
-  new <directory>               Provision a persistent project specialist.
+  new <directory> [--harness NAME]               Provision a persistent project specialist.
+  init <alias|directory> [--harness NAME]
+                                Like create.
+  harness show|check <alias>    Inspect or verify the selected native session.
+  harness lock|unlock <alias>   Prevent or permit explicit harness switches.
+  harness switch <alias> --harness NAME [--source PATH]
+                                Switch explicitly between codex, opencode and pi.
   delete <session-uuid>         Delete a session by UUID. Its alias and binding remain.
   ephemeral [options] [-- <prompt>|--stdin]
                                 Open an isolated interactive session.

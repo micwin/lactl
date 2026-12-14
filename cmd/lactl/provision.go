@@ -21,7 +21,7 @@ import (
 var directoryAliasPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 var newAliasPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_. -]*$`)
 var embeddedUUID = regexp.MustCompile(`(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}`)
-var reserved = []string{"new", "list", "list-short-aliases", "list-discovered", "provider-list", "contact-handoff-dir", "show-policy", "open", "exec", "create", "delete", "ephemeral", "completion", "version", "help", "status", "skill"}
+var reserved = []string{"new", "list", "list-short-aliases", "list-discovered", "provider-list", "contact-handoff-dir", "show-policy", "open", "exec", "create", "delete", "ephemeral", "completion", "version", "help", "status", "skill", "harness", "init"}
 
 // Prepare complete data in the target directory before publishing a new file.
 func publish(path string, data []byte, mode os.FileMode, replace bool) error {
@@ -129,8 +129,10 @@ func (a *app) create(args []string) error {
 		return e
 	}
 	alias := a.alias(args[0])
-	if e := a.ensureDirectory(args[0], alias); e != nil {
-		return e
+	if a.harness == "" {
+		if e := a.ensureDirectory(args[0], alias); e != nil {
+			return e
+		}
 	}
 	p, e := a.loadPolicy(alias)
 	if e != nil {
@@ -145,6 +147,22 @@ func (a *app) create(args []string) error {
 	}
 	if len(args) > 2 || (len(args) == 2 && id == "") {
 		return invalid("codex-ctl create takes at most two arguments (<alias|directory> [session-id]).")
+	}
+	if a.harness != "" {
+		if id != "" || a.provider != "" {
+			return invalid("managed creation requires a fresh identity and no Codex provider override; adopt an existing session with harness switch.")
+		}
+		if e := a.createManaged(p); e != nil {
+			return e
+		}
+		fmt.Printf("Stored %s session for alias '%s' in Vaultline key '%s'.\n", a.harness, p.name, p.key)
+		return nil
+	}
+	if _, e := os.Lstat(filepath.Join(harnessDirectory(p.key), "current.json")); !os.IsNotExist(e) {
+		if e != nil {
+			return e
+		}
+		return invalid("managed harness already owns the session; use harness switch rather than creating or importing an identity.")
 	}
 	if id == "" {
 		if e = a.freshBinding(p, 0); e != nil {
@@ -328,7 +346,11 @@ func (c *createdFiles) undo() {
 	}
 }
 func (a *app) provision(target string) error {
-	if e := require("codex"); e != nil {
+	h := a.harness
+	if h == "" {
+		h = codexHarness
+	}
+	if e := requireHarness(h); e != nil {
 		return e
 	}
 	if e := require("vaultline"); e != nil {
@@ -520,7 +542,12 @@ func (a *app) provisionLocked(config, dir, name string) error {
 	staged := *a
 	staged.config = stage
 	attempted = true
-	if e = staged.freshBinding(p, 5*time.Minute); e != nil {
+	if staged.harness != "" {
+		e = staged.createManaged(p)
+	} else {
+		e = staged.freshBinding(p, 5*time.Minute)
+	}
+	if e != nil {
 		message := embeddedUUID.ReplaceAllString(e.Error(), "[redacted identity]")
 		return invalid("session creation/binding failed. %s", message)
 	}
